@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地下没有真情</title>
+
+<!-- ================= 0. 极速预加载 (解决图标/音频慢的问题) ================= -->
+
+<link rel="preload" as="image" href="https://www.yn12377.cn/jubao/upload/smjb/2026/02/27/c4fa2c4bc4f649e5811428d15f35b6ac.jpg">
+<!-- 修改点 1：更新相册图标的预加载链接 -->
+<link rel="preload" as="image" href="https://s3plus.meituan.net/opapisdk/op_ticket_1_885190757_1772182322727_qdqqd_rvhx29.jpg">
+<link rel="preload" as="image" href="https://img.sobot.com/c3d7f65e19e748b28fc7e9f989624633/console/wsRes/ticket/20260227/1768af743e16171c0f95c5258f18faeb/O08tn_1772174793259.jpg">
+
+<style>
+/* ================= 1. 场景基础 ================= */
+body {
+    background-color: #0d0d0d; margin: 0; height: 100vh;
+    display: flex; justify-content: center; align-items: center;
+    overflow: hidden; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; 
+    user-select: none;
+}
+
+#desk { width: 100%; height: 100%; background: #2a1d18; background-image: radial-gradient(circle at center, rgba(255,255,255,0.03) 0%, transparent 80%); box-shadow: inset 0 0 120px rgba(0,0,0,1); display: flex; justify-content: center; align-items: center; perspective: 1200px; }
+
+/* 铁盒子 */
+.metal-box-wrapper { width: 500px; height: 350px; position: relative; transition: transform 0.3s; }
+.box-body { width: 100%; height: 100%; background: linear-gradient(135deg, #444 0%, #222 100%); border-radius: 12px; border: 4px solid #1a1a1a; box-shadow: 0 30px 60px rgba(0,0,0,0.7); position: absolute; overflow: hidden; }
+.box-lid { width: 100%; height: 100%; background: linear-gradient(to bottom, #5a5a5a, #3a3a3a); border: 1px solid #666; border-radius: 12px; position: absolute; z-index: 100; transform-origin: top; transition: transform 1.2s cubic-bezier(0.25, 1, 0.5, 1); display: flex; justify-content: center; align-items: center; color: rgba(255,255,255,0.15); font-size: 2.5rem; font-weight: bold; cursor: pointer; text-shadow: -1px -1px 0 rgba(0,0,0,0.8); }
+.metal-box-wrapper.open .box-lid { transform: rotateX(105deg); box-shadow: 0 -10px 20px rgba(0,0,0,0.5); }
+.items-container { width: 100%; height: 100%; pointer-events: none; }
+.metal-box-wrapper.open .items-container { pointer-events: auto; }
+
+/* 物品微调 */
+.item { position: absolute; cursor: pointer; transition: transform 0.2s; }
+.item:hover { transform: scale(1.08) !important; z-index: 50 !important; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5)); }
+
+/* 单据与日记 */
+#paper-slip { width: 90px; height: 130px; background: #fdfbf7; top: 60px; left: 110px; transform: rotate(-12deg); z-index: 1; padding: 8px; font-size: 10px; color: #444; box-shadow: 1px 1px 4px rgba(0,0,0,0.3); display: flex; justify-content: center; align-items: center; text-align: center; font-weight: bold; letter-spacing: 1px;}
+#diary-cover { width: 140px; height: 210px; background: #4e342e; top: 35px; left: 50px; transform: rotate(4deg); z-index: 2; border-left: 6px solid #3e2723; display: flex; justify-content: center; align-items: center; color: #a1887f; font-weight: bold; letter-spacing: 2px; }
+
+/* 桌面上的小物件外观 */
+#mp3-mini { width: 50px; height: 80px; background: #e0e0e0; border-radius: 4px; top: 50px; right: 50px; transform: rotate(12deg); z-index: 3; border: 1px solid #bbb; text-align: center; box-shadow: 2px 2px 5px rgba(0,0,0,0.5); }
+#tape-mini { width: 120px; height: 70px; background: #333; border: 2px solid #111; bottom: 40px; left: 40px; transform: rotate(-6deg); z-index: 3; border-radius: 4px; display: flex; justify-content: center; align-items: center; box-shadow: 2px 2px 5px rgba(0,0,0,0.5); }
+#iphone-mini { width: 60px; height: 110px; background: #080808; border-radius: 8px; border: 2px solid #999; bottom: 30px; right: 110px; transform: rotate(-18deg); z-index: 4; display: flex; flex-direction: column; align-items: center; box-shadow: 3px 3px 10px rgba(0,0,0,0.6); }
+
+/* ================= 2. 弹窗系统 ================= */
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 999; justify-content: center; align-items: center; flex-direction: column; backdrop-filter: blur(5px); }
+.close-btn { margin-top: 25px; padding: 8px 25px; cursor: pointer; background: transparent; border: 1px solid rgba(255,255,255,0.4); color: rgba(255,255,255,0.6); border-radius: 20px; font-size: 14px; transition:0.2s; }
+.close-btn:hover { background: white; color: black; }
+
+/* 单据查看器 */
+.paper-viewer { max-width: 90%; max-height: 80%; background: white; padding: 10px; box-shadow: 0 0 20px rgba(0,0,0,0.5); transform: rotate(-1deg); cursor: pointer; }
+.paper-viewer img { max-width: 100%; max-height: 60vh; display: block; }
+.paper-hint { color: white; margin-top: 10px; font-size: 12px; opacity: 0.7; }
+
+/* ================= 3. iPhone 4S ================= */
+.iphone-4s-body { width: 320px; height: 520px; background: #111; border-radius: 35px; border: 5px solid #c0c0c0; box-shadow: 0 0 0 2px #444, inset 0 0 20px rgba(255,255,255,0.1), 20px 20px 60px rgba(0,0,0,0.8); position: relative; display: flex; flex-direction: column; align-items: center; }
+.iphone-forehead { width: 100%; height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+.receiver { width: 50px; height: 6px; background: #222; border-radius: 3px; border: 1px solid #333; margin-bottom: 10px; }
+.front-cam { width: 10px; height: 10px; background: #0f0f0f; border-radius: 50%; box-shadow: inset 0 0 3px rgba(255,255,255,0.2); position: absolute; left: 90px; top: 33px; }
+
+/* 屏幕显示区域 */
+.iphone-display { width: 280px; height: 420px; background: #000; position: relative; overflow: hidden; border: 1px solid #222; }
+.iphone-display.on { 
+    background-color: #2c3e50;
+    /* 壁纸 */
+    background-image: url('https://img.sobot.com/c3d7f65e19e748b28fc7e9f989624633/console/wsRes/ticket/20260227/1768af743e16171c0f95c5258f18faeb/O08tn_1772174793259.jpg');
+    background-size: cover;
+    background-position: center;
+}
+
+.iphone-chin { width: 100%; height: 80px; display: flex; justify-content: center; align-items: center; }
+.home-button { width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at center, #1a1a1a 0%, #000 100%); border: 1px solid #333; box-shadow: inset 0 1px 3px rgba(255,255,255,0.1); cursor: pointer; position: relative; }
+.home-button::after { content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 18px; height: 18px; border: 2px solid #666; border-radius: 4px; }
+.home-button:active { background: #000; box-shadow: inset 0 2px 5px rgba(0,0,0,0.5); }
+
+.glass-glare { position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 45%); pointer-events: none; z-index: 99; }
+.ios-desktop { display: none; padding: 25px; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.app-icon { width: 58px; height: 80px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+.icon-box { width: 58px; height: 58px; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.6); position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center; font-size: 28px; color: white; background-size: cover; background-position: center; }
+.icon-box::before { content: ""; position: absolute; top:0; left:0; width:100%; height:50%; background: linear-gradient(rgba(255,255,255,0.6), rgba(255,255,255,0.1)); border-bottom: 1px solid rgba(255,255,255,0.2); }
+
+/* 图标 URL */
+.bg-sms { background-image: url('https://www.yn12377.cn/jubao/upload/smjb/2026/02/27/c4fa2c4bc4f649e5811428d15f35b6ac.jpg'); }
+
+/* 修改点 2：更新CSS中的相册图标URL */
+.bg-photos { background-image: url('https://s3plus.meituan.net/opapisdk/op_ticket_1_885190757_1772182322727_qdqqd_rvhx29.jpg'); }
+
+.ios-app-window { display: none; width: 100%; height: 100%; background: #fff; flex-direction: column; z-index: 10; }
+.ios-header { height: 44px; background: linear-gradient(#b0bdd0, #6d84a2); border-bottom: 1px solid #555; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; position: relative; text-shadow: 0 -1px 0 rgba(0,0,0,0.5); }
+.btn-ios-back { position: absolute; left: 8px; background: linear-gradient(#7f97b5, #556f8f); border: 1px solid #333; border-radius: 5px; color: white; padding: 4px 10px; font-size: 12px; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.3); }
+
+/* 聊天气泡 & 底部 */
+.chat-list { flex: 1; background: #dbe2ed; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+.bubble { max-width: 75%; padding: 8px 12px; border-radius: 15px; font-size: 14px; position: relative; box-shadow: 0 1px 1px rgba(0,0,0,0.1); word-wrap: break-word;}
+.bubble.them { align-self: flex-start; background: #e5e5ea; border: 1px solid #ccc; color: black; }
+.bubble.me { align-self: flex-end; background: linear-gradient(#a2e95a, #68d528); border: 1px solid #57b720; color: black; text-shadow: 0 1px 0 rgba(255,255,255,0.3); }
+.chat-input-area { height: 44px; background: linear-gradient(#f0f0f0, #c0c0c0); border-top: 1px solid #888; display: flex; align-items: center; padding: 0 8px; }
+.ios-input { flex: 1; height: 28px; border: 1px solid #999; border-radius: 14px; padding: 0 10px; outline: none; background: white; font-size: 14px; box-shadow: inset 0 1px 2px rgba(0,0,0,0.1); }
+.ios-send { margin-left: 8px; padding: 5px 12px; background: linear-gradient(#60abf8, #087eff); border: 1px solid #065ec0; border-radius: 5px; color: white; font-weight: bold; font-size: 13px; cursor: pointer; text-shadow: 0 -1px 0 rgba(0,0,0,0.3); }
+
+.photo-grid { padding: 4px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; overflow-y: auto; }
+.photo-thumb { width: 100%; aspect-ratio: 1; background-size: cover; background-position: center; border: 1px solid #ccc; cursor: pointer; }
+#photo-viewer { display: none; position: absolute; top:0; left:0; width:100%; height:100%; background:black; z-index: 20; justify-content: center; align-items: center; }
+#photo-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+/* ================= 4. MP3 (iPod) ================= */
+.mp3-player { width: 260px; height: 420px; background: #e6e6e6; border-radius: 20px; border: 2px solid #bbb; box-shadow: 0 0 10px rgba(255,255,255,0.5) inset, 15px 15px 40px rgba(0,0,0,0.8); display: flex; flex-direction: column; align-items: center; padding: 30px; position: relative; }
+.mp3-screen { width: 220px; height: 160px; background: #7c8b98; border: 3px solid #444; border-radius: 4px; margin-bottom: 40px; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: monospace; color: #111; }
+.mp3-screen.active { background: #fff; }
+.screen-header { width: 100%; background: linear-gradient(#eee, #ccc); border-bottom: 1px solid #999; text-align: center; font-size: 12px; padding: 2px 0; font-weight: bold; display: none; }
+.mp3-screen.active .screen-header { display: block; }
+.song-info { text-align: center; width: 100%; margin-top: 20px; display: none; }
+.mp3-screen.active .song-info { display: block; }
+.click-wheel { width: 180px; height: 180px; background: #ddd; border-radius: 50%; border: 1px solid #ccc; position: relative; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+.wheel-btn { position: absolute; cursor: pointer; color: #888; font-weight: bold; font-size: 14px; user-select: none; }
+.wheel-btn:active { color: #333; transform: scale(0.95); }
+.btn-menu { top: 15px; left: 50%; transform: translateX(-50%); }
+.btn-next { right: 15px; top: 50%; transform: translateY(-50%); }
+.btn-prev { left: 15px; top: 50%; transform: translateY(-50%); }
+.btn-play { bottom: 15px; left: 50%; transform: translateX(-50%); }
+.center-btn { width: 60px; height: 60px; background: #ccc; border-radius: 50%; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border: 1px solid #aaa; cursor: pointer; background: radial-gradient(circle at center, #eee 0%, #ccc 100%); }
+.center-btn:active { background: #bbb; }
+
+/* ================= 5. 录音机 (文字版) ================= */
+.tape-player { width: 200px; height: 320px; background: #888; border-radius: 10px; border: 4px solid #555; box-shadow: 20px 20px 50px rgba(0,0,0,0.8); position: relative; display: flex; flex-direction: column; align-items: center; padding: 20px; background-image: linear-gradient(to right, #777, #999, #777); }
+.speaker-grid { width: 140px; height: 60px; background: #222; background-image: radial-gradient(#444 20%, transparent 20%); background-size: 4px 4px; border-radius: 5px; margin-bottom: 20px; box-shadow: inset 0 0 10px black; }
+.led-light { width: 8px; height: 8px; background: #300; border-radius: 50%; position: absolute; top: 20px; right: 20px; border: 1px solid #000; }
+.tape-player.playing .led-light { background: #f00; box-shadow: 0 0 5px red; }
+
+/* 录音机文字窗口 */
+.tape-window { 
+    width: 160px; height: 100px; background: #000; border-radius: 4px; border: 2px solid #333; 
+    margin-bottom: 20px; display: flex; justify-content: center; align-items: center; 
+    color: #4cd137; font-family: monospace; font-size: 12px; padding: 10px; box-sizing: border-box; 
+    text-align: center; overflow: hidden; box-shadow: inset 0 0 10px #000;
+}
+#tape-text {
+    opacity: 0.8;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.tape-btns { display: flex; gap: 5px; margin-top: auto; }
+.t-btn { width: 40px; height: 30px; background: #222; border: none; border-radius: 2px; color: white; font-size: 10px; cursor: pointer; box-shadow: 0 3px 0 #000; }
+.t-btn:active { transform: translateY(3px); box-shadow: none; }
+
+/* ================= 6. 日记 ================= */
+.diary-paper { width: 420px; height: 580px; background: #fdfbf7; padding: 20px; transform-style: preserve-3d; transition: transform 0.6s; position: relative; display: flex; justify-content: center; align-items: center;}
+.diary-img { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+.flip-out { transform: rotateY(-90deg); opacity: 0.5; }
+</style>
+
+</head>
+<body>
+
+<div id="desk"> <div class="metal-box-wrapper" id="box"> <div class="box-lid" onclick="toggleBox()">MEMORIES</div> <div class="box-body"> <div class="items-container"> 
+    
+    <div id="paper-slip" class="item" onclick="openPapers()">DOCS</div> 
+    <div id="diary-cover" class="item" onclick="openDiary()">DIARY</div> 
+    
+    <div id="mp3-mini" class="item" onclick="openModal('mp3')"> <div style="width:40px;height:25px;background:#333;margin:5px auto;"></div> <div style="width:25px;height:25px;border-radius:50%;border:1px solid #999;margin:5px auto;"></div> </div> <div id="tape-mini" class="item" onclick="openModal('tape')"> <span style="color:white;font-size:10px;">REC</span> </div> <div id="iphone-mini" class="item" onclick="openIphone()"> <div style="width:8px;height:8px;border-radius:50%;border:1px solid #555;margin-top:auto;margin-bottom:5px;"></div> </div> </div> </div> </div> </div> 
+
+<!-- 弹窗：单据 (租房/小票) --> 
+
+<div id="modal-papers" class="modal-overlay"> 
+    <div class="paper-viewer" onclick="togglePaperImage()">
+        <img id="paper-image-view" src="">
+    </div>
+    <div class="paper-hint">点击图片切换下一张</div>
+    <button class="close-btn" onclick="closeAllModals()">放下</button> 
+</div> 
+
+<!-- 弹窗：MP3 --> 
+
+<div id="modal-mp3" class="modal-overlay"> <div class="mp3-player"> <div id="mp3-screen" class="mp3-screen"> <div class="screen-header">Now Playing</div> <div class="song-info"> <h3 id="song-title" style="margin:10px 0;">Song Name</h3> <p id="song-artist" style="color:#666;">Artist</p> <p id="song-index" style="font-size:10px; margin-top:20px;">1 of 6</p> <div style="width:80%; height:5px; background:#ccc; margin:5px auto;"><div id="prog-bar" style="width:0%; height:100%; background:#4a90e2;"></div></div> </div> </div> <div class="click-wheel"> <div class="wheel-btn btn-menu" onclick="mp3Action('menu')">MENU</div> <div class="wheel-btn btn-next" onclick="mp3Action('next')">⏭</div> <div class="wheel-btn btn-prev" onclick="mp3Action('prev')">⏮</div> <div class="wheel-btn btn-play" onclick="mp3Action('play')">⏯</div> <div class="center-btn" onclick="mp3Action('select')"></div> </div> </div> 
+<!-- 增加 preload 属性加速加载 -->
+<audio id="audio-mp3" preload="auto"></audio> 
+<button class="close-btn" onclick="closeAllModals()">放下MP3(后台播放)</button> </div> 
+
+<!-- 弹窗：录音机 (文字版) --> 
+
+<div id="modal-tape" class="modal-overlay"> 
+    <div id="tape-ui" class="tape-player"> 
+        <div class="speaker-grid"></div> 
+        <div class="led-light"></div> 
+        <!-- 中间的文字显示窗口 -->
+        <div class="tape-window">
+            <div id="tape-text">...</div>
+        </div> 
+        <div class="tape-btns"> 
+            <button class="t-btn" onclick="tapeControl('play')">PLAY</button> 
+            <button class="t-btn" onclick="tapeControl('stop')">STOP</button> 
+            <button class="t-btn">RW</button> 
+            <button class="t-btn">FF</button> 
+        </div> 
+    </div> 
+    <!-- 增加 preload 属性加速加载 -->
+    <audio id="audio-tape" src="https://file.icve.com.cn/file_doc/qdqqd/4351772176458755.mp3" preload="auto"></audio> 
+    <button class="close-btn" onclick="closeAllModals()">放下录音机</button> 
+</div> 
+
+<!-- 弹窗：日记 --> 
+
+<div id="modal-diary" class="modal-overlay"> <div class="diary-paper" id="diary-paper-content"></div> <div style="margin-top:20px; display:flex; gap:20px;"> <button class="close-btn" style="margin:0" onclick="flipPage('prev')">上一页</button> <button class="close-btn" style="margin:0" onclick="flipPage('next')">下一页</button> </div> <button class="close-btn" onclick="closeAllModals()">放下日记</button> </div> 
+
+<!-- 弹窗：iPhone 4S --> 
+
+<div id="modal-iphone" class="modal-overlay"> <div class="iphone-4s-body"> <div class="iphone-forehead"> <div class="front-cam"></div> <div class="receiver"></div> </div> <div id="iphone-screen" class="iphone-display"> <div class="glass-glare"></div> <div id="ios-desktop" class="ios-desktop"> <div class="app-icon" onclick="openApp('sms')"> <div class="icon-box bg-sms"></div><span>短信</span> </div> <div class="app-icon" onclick="openApp('photos')"> <div class="icon-box bg-photos"></div><span>相册</span> </div> </div> <!-- 短信 App --> <div id="app-sms" class="ios-app-window"> <div id="sms-list-view"> <div class="ios-header">信息 (1)</div> <div class="sms-row" onclick="enterChat()" style="padding:15px; border-bottom:1px solid #eee; cursor:pointer;"> <strong>他</strong> <span style="color:#888; font-size:12px;">昨天</span> <div style="color:#888; font-size:13px; margin-top:5px;">去首尔吧</div> </div> </div> <div id="sms-chat-view" style="display:none; flex-direction:column; height:100%;"> <div class="ios-header"> <button class="btn-ios-back" onclick="backToSmsList()">信息</button> <span>他</span> </div> <div id="chat-list" class="chat-list"></div> <div class="chat-input-area"> <input type="text" id="chat-input" class="ios-input" placeholder="短信"> <button class="ios-send" onclick="sendSms()">发送</button> </div> </div> </div> <!-- 相册 App --> <div id="app-photos" class="ios-app-window"> <div class="ios-header"> <button class="btn-ios-back" onclick="pressHome()">相机胶卷</button> <span>照片</span> </div> <div id="gallery-container" class="photo-grid"> </div> <div id="photo-viewer" onclick="this.style.display='none'"> <img id="big-img" src=""> </div> </div> </div> <div class="iphone-chin"> <div class="home-button" onclick="pressHome()"></div> </div> </div> <button class="close-btn" onclick="closeAllModals()">放下手机</button> </div> 
+
+<script>
+// ================= 预加载 =================
+const preloadUrls = [
+    "https://cn.oilgasgpts.com/resource/profile/2026/02/27/Image_1772172748958_154_20260227144813A197.jpg",
+    "https://s3plus.meituan.net/opapisdk/op_ticket_1_885190757_1772174920378_qdqqd_snsfpa.jpg",
+    "https://cn.oilgasmall.com/uploads/20260227/98c467af344e147b4c69d8bbb5c94956.jpg",
+    "https://cn.oilgasgpts.com/resource/profile/2026/02/27/Image_1772172744721_0_20260227144954A198.jpg",
+    "https://zkaicc.huilan.com/aicc/api/aicc-file/miniofile/preViewPicture/aicc/qdqqd_1772175037896.jpg",
+    "https://file.ljcdn.com/psd-sinan-file/prod/appeal_evidence/B7AB8D8BEBF04246B94FE9838161F93F/qdqqd.jpg",
+    "https://img.sobot.com/c3d7f65e19e748b28fc7e9f989624633/console/wsRes/ticket/20260227/1768af743e16171c0f95c5258f18faeb/O08tn_1772174793259.jpg",
+    "https://www.yn12377.cn/jubao/upload/smjb/2026/02/27/c4fa2c4bc4f649e5811428d15f35b6ac.jpg",
+    // 修改点 3：强制加入新图标URL到JS预加载列表
+    "https://s3plus.meituan.net/opapisdk/op_ticket_1_885190757_1772182322727_qdqqd_rvhx29.jpg"
+];
+window.onload = function() { preloadUrls.forEach(url => { const img = new Image(); img.src = url; }); };
+
+// ================= 基础逻辑 ================= 
+let boxOpen = false; 
+function toggleBox() { const box = document.getElementById('box'); if(!boxOpen) { box.classList.add('open'); boxOpen = true; } else { box.classList.remove('open'); boxOpen = false; } } 
+function closeAllModals() { document.querySelectorAll('.modal-overlay').forEach(el => el.style.display = 'none'); tapeControl('stop'); } 
+function openModal(t){ if(t==='mp3') document.getElementById('modal-mp3').style.display = 'flex'; if(t==='tape') document.getElementById('modal-tape').style.display = 'flex'; } 
+
+// ================= 单据逻辑 =================
+const paperImages = [ "https://zkaicc.huilan.com/aicc/api/aicc-file/miniofile/preViewPicture/aicc/qdqqd_1772175037896.jpg", "https://file.ljcdn.com/psd-sinan-file/prod/appeal_evidence/B7AB8D8BEBF04246B94FE9838161F93F/qdqqd.jpg" ];
+let currentPaper = 0;
+function openPapers() { document.getElementById('modal-papers').style.display = 'flex'; currentPaper = 0; document.getElementById('paper-image-view').src = paperImages[currentPaper]; }
+function togglePaperImage() { currentPaper = (currentPaper + 1) % paperImages.length; document.getElementById('paper-image-view').src = paperImages[currentPaper]; }
+
+// ================= MP3 逻辑 ================= 
+const songs = [ 
+    { title: "老街", artist: "李荣浩", src: "https://file.icve.com.cn/file_doc/qdqqd/1331772174559939.mp3" }, 
+    { title: "年少有为", artist: "李荣浩", src: "https://file.icve.com.cn/file_doc/qdqqd/6791772174583344.mp3" }, 
+    { title: "一程山路", artist: "毛不易", src: "https://file.icve.com.cn/file_doc/qdqqd/8031772174603531.mp3" }, 
+    { title: "浴室", artist: "deca joins", src: "https://file.icve.com.cn/file_doc/qdqqd/5181772174656727.mp3" }, 
+    { title: "失眠", artist: "suiki", src: "https://file.icve.com.cn/file_doc/qdqqd/2971772174676885.mp3" },
+    { title: "天籁之爱", artist: "王海颖", src: "https://file.icve.com.cn/file_doc/qdqqd/2061772174697191.mp3" }
+]; 
+let currentSong = 0; let mp3Playing = false; const audioMp3 = document.getElementById('audio-mp3'); 
+
+function mp3Action(action) { 
+    const screen = document.getElementById('mp3-screen'); 
+    screen.classList.add('active'); 
+    
+    if (action === 'play') { 
+        if (audioMp3.paused) { 
+            playCurrentSong(); 
+        } else { 
+            audioMp3.pause(); 
+            mp3Playing = false; 
+        } 
+    } else if (action === 'next') { 
+        currentSong = (currentSong + 1) % songs.length; 
+        playCurrentSong(); 
+    } else if (action === 'prev') { 
+        currentSong = (currentSong - 1 + songs.length) % songs.length; 
+        playCurrentSong(); 
+    } else if (action === 'menu') { 
+        screen.classList.add('active'); 
+    } 
+    updateMp3UI(); 
+} 
+
+function playCurrentSong() { 
+    // 检查是否已经在播放同一首歌
+    if(audioMp3.src !== songs[currentSong].src) {
+        audioMp3.src = songs[currentSong].src; 
+    }
+    audioMp3.play(); 
+    mp3Playing = true; 
+    updateMp3UI(); 
+} 
+
+function updateMp3UI() { 
+    document.getElementById('song-title').innerText = songs[currentSong].title; 
+    document.getElementById('song-artist').innerText = songs[currentSong].artist; 
+    document.getElementById('song-index').innerText = `${currentSong + 1} of ${songs.length}`; 
+    // 简单的播放状态显示
+    const bar = document.getElementById('prog-bar');
+    if(mp3Playing) {
+        bar.style.width = '60%'; 
+        bar.style.background = '#4cd137'; // 播放时绿色
+    } else {
+        bar.style.background = '#ccc'; // 暂停时灰色
+    }
+} 
+
+// ================= 录音机逻辑 (带歌词/文字) ================= 
+// 这里的秒数是估算的，您可以根据实际听感微调数字
+const tapeLyrics = [
+    {time: 0,text: "喂。"},
+    {time: 1, text: "那个……下个月我要去首尔看个房子。"},
+    {time: 3.0, text: "你要不要一起去？"},
+    {time: 5.0, text: "别在那傻愣着，我的意思是那房子的采光不错，适合你看书。"},
+    {time: 9.0, text: "而且厨房还挺大的，两个人转的开"},
+    {time: 14.0, text: "还有，那边有个琴房……"},
+    {time: 18.5, text: "呀，你是真不懂还是假不懂？"},
+    {time: 22.0, text: "我是在问你，愿不愿意换个地方，\n继续忍受我这个坏脾气？"},
+    {time: 27.0, text: "只要你点头，那房子写你的名字。"},
+    {time: 34.0, text: "……说话。点头也行。"}
+];
+
+const audioTape = document.getElementById('audio-tape');
+const tapeTextDiv = document.getElementById('tape-text');
+
+// 监听播放进度更新文字
+audioTape.ontimeupdate = function() {
+    const ct = audioTape.currentTime;
+    // 找到当前时间应该显示的文字
+    let currentText = "...";
+    for (let i = 0; i < tapeLyrics.length; i++) {
+        if (ct >= tapeLyrics[i].time) {
+            currentText = tapeLyrics[i].text;
+        }
+    }
+    tapeTextDiv.innerText = currentText;
+};
+
+function tapeControl(act) { 
+    const ui = document.getElementById('tape-ui'); 
+    if (act === 'play') { 
+        audioTape.play(); 
+        ui.classList.add('playing'); 
+    } else { 
+        audioTape.pause(); 
+        audioTape.currentTime = 0; 
+        ui.classList.remove('playing'); 
+        tapeTextDiv.innerText = "..."; // 重置文字
+    } 
+} 
+
+// ================= 日记逻辑 ================= 
+const dPages = [ `<img src="https://cn.oilgasgpts.com/resource/profile/2026/02/27/Image_1772172748958_154_20260227144813A197.jpg" class="diary-img">`, `<img src="https://s3plus.meituan.net/opapisdk/op_ticket_1_885190757_1772174920378_qdqqd_snsfpa.jpg" class="diary-img">`, `<img src="https://cn.oilgasmall.com/uploads/20260227/98c467af344e147b4c69d8bbb5c94956.jpg" class="diary-img">`, `<img src="https://cn.oilgasgpts.com/resource/profile/2026/02/27/Image_1772172744721_0_20260227144954A198.jpg" class="diary-img">` ]; 
+let dIdx = 0; 
+function openDiary() { document.getElementById('modal-diary').style.display='flex'; dIdx=0; renderD(); } 
+function renderD() { document.getElementById('diary-paper-content').innerHTML = dPages[dIdx]; } 
+function flipPage(d) { const p = document.getElementById('diary-paper-content'); p.classList.add('flip-out'); setTimeout(()=>{ if(d==='next'&&dIdx<dPages.length-1) dIdx++; if(d==='prev'&&dIdx>0) dIdx--; renderD(); p.classList.remove('flip-out'); },600); } 
+
+// ================= iPhone 4S 逻辑 ================= 
+let phoneState = 'sleep'; 
+
+// 修改：只有一条“去首尔吧”的历史记录
+const msgs = [ 
+    {t:'them', c:'去首尔吧'}
+]; 
+
+function openIphone(){ document.getElementById('modal-iphone').style.display='flex'; phoneState='sleep'; updatePhone(); } 
+function pressHome(){ if(phoneState==='sleep') phoneState='home'; else if(phoneState==='app') phoneState='home'; else if(phoneState==='home') phoneState='sleep'; updatePhone(); } 
+function updatePhone(){ const s = document.getElementById('iphone-screen'); const d = document.getElementById('ios-desktop'); const a1 = document.getElementById('app-sms'); const a2 = document.getElementById('app-photos'); s.classList.toggle('on', phoneState!=='sleep'); d.style.display = (phoneState==='home') ? 'grid' : 'none'; if(phoneState!=='app') { a1.style.display='none'; a2.style.display='none'; } } 
+
+const galleryImages = [ "https://cdncs.ykt.cbern.com.cn/v0.1/download?path=/zxx_feedback/qdqqd/1772175103147.png", "https://cn.oilgasgpts.com/resource/profile/2026/02/27/mmexport1772018458578_20260227145215A199.jpeg", "https://intellcs.sinosafe.com.cn/immessage/api/v1/message/attachment/download?groupName=group1&authorization=EnAfMjUzaQVz&fileName=M00/00/C4/CgND1WmhPyOAeobnAACIjwng36U06.jpeg", "https://xiaoiwg.dongfeng-nissan.com.cn/aicc-workbench/res/download/default/temp/images/20260227/9fab3ad48ad34e452c254674408bbc29988a79bb.jpeg", "https://oss-chat-bucket.oss-cn-beijing.aliyuncs.com/picture/console/chatres/7fd101e440d84afa8608480893e72180_qdqqd.jpeg", "https://cdn.waimaimingtang.com/file/images/bwc/20260227145311-5957784afd.jpeg" ];
+
+function openApp(n){ 
+    phoneState='app'; document.getElementById('ios-desktop').style.display='none'; 
+    if(n==='sms') { document.getElementById('app-sms').style.display='flex'; document.getElementById('sms-list-view').style.display='block'; document.getElementById('sms-chat-view').style.display='none'; } 
+    if(n==='photos') {
+        document.getElementById('app-photos').style.display='flex';
+        const c = document.getElementById('gallery-container'); c.innerHTML = '';
+        galleryImages.forEach(src => {
+            const div = document.createElement('div'); div.className = 'photo-thumb'; div.style.backgroundImage = `url('${src}')`;
+            div.onclick = function() { document.getElementById('photo-viewer').style.display='flex'; document.getElementById('big-img').src = src; };
+            c.appendChild(div);
+        });
+    } 
+} 
+
+function enterChat(){ 
+    document.getElementById('sms-list-view').style.display='none'; 
+    document.getElementById('sms-chat-view').style.display='flex'; 
+    const c = document.getElementById('chat-list'); 
+    c.innerHTML=''; 
+    msgs.forEach(m => c.innerHTML+=`<div class="bubble ${m.t}">${m.c}</div>`); 
+    c.scrollTop = c.scrollHeight;
+} 
+function backToSmsList(){ document.getElementById('sms-chat-view').style.display='none'; document.getElementById('sms-list-view').style.display='block'; } 
+
+function getAutoReply(text) {
+    if (text.includes("闵玧其")) return Math.random() < 0.5 ? "干什么？" : "突然叫名字做什么？";
+    if (text.includes("吉他")) return Math.random() < 0.5 ? "碎了就碎了再买就好了" : "人重要还是吉他重要？别再这样了";
+    if (text.includes("雨") || text.includes("下雨")) return Math.random() < 0.5 ? "又下雨了" : "没带伞？";
+    if (text.includes("吵")) return Math.random() < 0.5 ? "谁还有你吵？" : "好了，我关门";
+    if (text.includes("想你了")) return Math.random() < 0.5 ? "别突然这样" : "嗯……我也想你";
+    if (text.includes("饿") || text.includes("我饿了")) return Math.random() < 0.5 ? "没钱了？" : "等我回来";
+    if (text.includes("房租")) return Math.random() < 0.5 ? "别担心，交的起" : "不关你的事";
+    if (text.includes("万宝路")) return Math.random() < 0.5 ? "戒了" : "别学";
+    return null;
+}
+
+function sendSms(){ 
+    const i = document.getElementById('chat-input'); 
+    const v = i.value.trim(); 
+    if(!v)return; 
+    
+    msgs.push({t:'me', c:v});
+    const c = document.getElementById('chat-list'); 
+    c.innerHTML+=`<div class="bubble me">${v}</div>`; 
+    i.value=''; 
+    c.scrollTop=c.scrollHeight; 
+
+    const replyText = getAutoReply(v);
+    if(replyText) {
+        setTimeout(() => {
+            msgs.push({t:'them', c:replyText});
+            c.innerHTML+=`<div class="bubble them">${replyText}</div>`;
+            c.scrollTop=c.scrollHeight;
+        }, 800);
+    }
+} 
+</script>
+
+</body>
+</html>
